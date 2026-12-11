@@ -5514,7 +5514,7 @@ def create_app(
         # session can still be runner-bound, and skipping it here would
         # leave it stuck "running" forever.
         affected = await asyncio.to_thread(
-            conversation_store.list_conversations_by_runner_id, runner_id
+            conversation_store.list_all_conversations_by_runner_id, runner_id
         )
         # The runner may reconnect while the store returns an older snapshot.
         if tunnel_registry.get(runner_id) is not None:
@@ -5547,7 +5547,7 @@ def create_app(
         if held is not None:
             # Sessions may have moved, stopped, or gone live elsewhere meanwhile.
             affected = await asyncio.to_thread(
-                conversation_store.list_conversations_by_runner_id, runner_id
+                conversation_store.list_all_conversations_by_runner_id, runner_id
             )
             if tunnel_registry.get(runner_id) is not None:
                 return
@@ -6023,7 +6023,7 @@ def create_app(
         failure_code = RUNNER_PROCESS_CRASH if runner_ran else "runner_failed_to_start"
         try:
             affected = await asyncio.to_thread(
-                conversation_store.list_conversations_by_runner_id, runner_id
+                conversation_store.list_all_conversations_by_runner_id, runner_id
             )
         except Exception:
             # Never lose the crash event to a failed session lookup.
@@ -6082,7 +6082,7 @@ def create_app(
         # The by-runner lookup is read-after-write consistent and includes archived
         # sessions, whose streams still need to be attached after a reconnect.
         convs = await asyncio.to_thread(
-            conversation_store.list_conversations_by_runner_id, runner_id
+            conversation_store.list_all_conversations_by_runner_id, runner_id
         )
         bound_ids = {conv.id for conv in convs}
 
@@ -6453,7 +6453,7 @@ def create_app(
                 return runner_account_store.with_runner_authority(runner_id, lambda owner: owner)
             except OmnigentError:
                 return None
-        for conv in conversation_store.list_conversations_by_runner_id(runner_id):
+        for conv in conversation_store.list_all_conversations_by_runner_id(runner_id):
             owner = conversation_store.get_session_owner(conv.id)
             if owner is not None:
                 return owner
